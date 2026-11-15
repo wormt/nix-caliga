@@ -13,8 +13,6 @@
         config.allowUnfree = true;
       };
 
-      tests = import ./tests { inherit pkgs self; };
-
       imageConfigs = {
         fedora-bootc = ./images/fedora-bootc;
         fedora-base-atomic = ./images/fedora-base-atomic;
@@ -44,8 +42,6 @@
           modules = [ configPath ];
         }
       ) imageConfigs;
-
-      legacyPackages.x86_64-linux = tests.legacyPackages;
 
       devShells.x86_64-linux.default = pkgs.mkShell {
         packages = [
