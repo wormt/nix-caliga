@@ -135,11 +135,16 @@ in
             '';
         rebuiltImage = pkgs.writeShellScript "stream-rebuilt-image" ''
           set -euo pipefail
+          # rootless podman does not need sudo
+          PODMAN=${pkgs.podman}/bin/podman
+          if [ "$($PODMAN info -f '{{.Host.Security.Rootless}}' 2>/dev/null)" != "true" ] && [ "$(id -u)" != 0 ]; then
+            PODMAN="sudo ${pkgs.podman}/bin/podman"
+          fi
           tmp=$(${pkgs.coreutils}/bin/mktemp -d)
           trap '${pkgs.coreutils}/bin/rm -rf "$tmp"' EXIT
           ${baseImage} > "$tmp/base.tar"
-          sudo ${pkgs.podman}/bin/podman build --from "docker-archive:$tmp/base.tar" -f ${containerfile} -t "${imgCfg.name}:${imgCfg.tag}" "$tmp" >&2
-          sudo ${pkgs.podman}/bin/podman save "${imgCfg.name}:${imgCfg.tag}"
+          $PODMAN build --from "docker-archive:$tmp/base.tar" -f ${containerfile} -t "${imgCfg.name}:${imgCfg.tag}" "$tmp" >&2
+          $PODMAN save "${imgCfg.name}:${imgCfg.tag}"
         '';
       in
       if pbCfg.enable then rebuiltImage else baseImage;
